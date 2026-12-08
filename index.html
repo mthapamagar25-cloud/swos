@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sorry, Swostika</title>
+  <meta name="claude:search" content="An interactive apology website written for Swostika. Visitors tap grumpy rain clouds to clear a stormy sky and unlock promises, read a sincere handwritten-style letter with a gold star sticker, try to lower a sorry meter whose cartoon face refuses to go down, tear off peace-offering ticket coupons and answer whether they are friends again, with confetti. Storm-to-sunshine illustrated sky; an apology card or sorry website.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+/* VOICE   occasion: tender but playful — a sincere apology with light-hearted things to tap
+   IDEA    weather: "I made it rain on you, let me clear the sky" — storm turns to sunshine
+   PICTURE a full-width sky with grumpy rain clouds; each tap pops one and reveals a promise
+   COLOUR  storm slate to bright sky blue, sunflower yellow, coral; white paper for the letter
+   TYPE    Fredoka (display), Nunito (text), Caveat (handwritten letter)
+   LAYOUT  sky band with title top-left; letter, meter, coupons, question; stacks on phones */
+
+/* ---------- Base ---------- */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #111a2c);
+  --ink: light-dark(#1b2440, #eef3ff);
+  --soft: light-dark(#55607d, #aab6d3);
+  --paper: light-dark(#ffffff, #1b2540);
+  --line: light-dark(#e4e8f2, #2c3858);
+  --sun: #ffc93c;
+  --coral: #ff6b5e;
+  --sky: #4aa8ec;
+  --navy: #1b2440;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; min-width: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: 70px; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.6 Nunito, system-ui, sans-serif; overflow-x: clip; }
+h1, h2 { font-family: Fredoka, Nunito, sans-serif; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(30px, 4.4vw, 46px); }
+button { font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.band { padding-block: clamp(40px, 6vw, 84px); padding-left: max(5vw, 16px); padding-right: max(5vw, 16px); }
+.wrap { max-width: 1180px; margin: 0 auto; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- Progress bar + nav ---------- */
+.progress { position: fixed; top: 0; left: 0; height: 4px; width: 0; z-index: 30; background: linear-gradient(90deg, var(--sun), var(--coral)); }
+.nav { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; padding: 12px max(5vw, 16px); background: #3f5878; color: #fff; transition: background 1.4s; }
+body.sunny .nav { background: #2f93e0; }
+.nav a { color: #fff; text-decoration: none; font-weight: 700; }
+.brand { font-family: Fredoka, sans-serif; font-size: 19px; }
+.brand span { color: #ffb4ab; }
+.links { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 15px; }
+.links a { opacity: .85; padding: 4px 0; border-bottom: 2px solid transparent; }
+.links a:hover { opacity: 1; border-color: var(--sun); }
+
+/* ---------- 1. Hero sky ---------- */
+.hero { position: relative; color: #fff; background: linear-gradient(#3f5878, #7f97b2 70%, #a9b9c9); overflow: hidden; padding-bottom: 0; }
+.hero::before { content: ""; position: absolute; inset: 0; background: linear-gradient(#2f93e0, #7cc6f5 60%, #c9ecff); opacity: 0; transition: opacity 1.4s ease; }
+.hero.clear::before { opacity: 1; }
+.hero > * { position: relative; }
+.top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 24px; align-items: end; }
+.hero h1 { font-size: clamp(46px, 7.5vw, 84px); font-weight: 700; }
+.hero p { margin: 16px 0 0; font-size: 18px; max-width: 32em; color: #f3f7ff; }
+.count { justify-self: end; text-align: right; font-family: Fredoka, sans-serif; font-size: 17px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); padding: 12px 18px; border-radius: 18px; white-space: nowrap; backdrop-filter: blur(6px); }
+.count b { font-size: 40px; display: block; line-height: 1; }
+.dots { display: flex; gap: 6px; margin-top: 8px; justify-content: flex-end; }
+.dots i { width: 12px; height: 12px; border-radius: 50%; background: rgba(255,255,255,.3); transition: background .4s, transform .4s; }
+.dots i.on { background: var(--sun); transform: scale(1.15); }
+
+.sky { position: relative; height: clamp(320px, 42vw, 430px); margin-top: 18px; }
+.sun { position: absolute; right: 10%; top: 4%; width: clamp(90px, 14vw, 150px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #fff3b0, var(--sun) 58%, #ffad1f); opacity: .25; transform: scale(.7); transition: opacity 1.4s, transform 1.4s; }
+.rays { position: absolute; inset: -30%; border-radius: 50%; background: repeating-conic-gradient(rgba(255,214,90,.35) 0 8deg, transparent 8deg 22deg); mask: radial-gradient(circle, transparent 38%, #000 40%, transparent 70%); -webkit-mask: radial-gradient(circle, transparent 38%, #000 40%, transparent 70%); opacity: 0; transition: opacity 1.4s; }
+.hero.clear .sun { opacity: 1; transform: scale(1); }
+.hero.clear .rays { opacity: 1; animation: spin 30s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.rainbow { position: absolute; left: 50%; bottom: -38%; width: min(880px, 120%); aspect-ratio: 2; transform: translateX(-50%) scale(.6); opacity: 0; transition: opacity 1.6s .4s, transform 1.6s .4s; border-radius: 50% 50% 0 0; background: radial-gradient(closest-side at 50% 100%, transparent 70%, #8f6bd8 70% 73%, #4f8ff0 73% 76%, #3cc58a 76% 79%, #ffd23f 79% 82%, #ff9f43 82% 85%, #ff5e57 85% 88%, transparent 88%); }
+.hero.clear .rainbow { opacity: .75; transform: translateX(-50%) scale(1); }
+
+.hills { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 42%; }
+.flowers { position: absolute; left: 0; right: 0; bottom: 0; height: 26%; pointer-events: none; }
+.flower { position: absolute; bottom: 0; width: 22px; transform: scale(0); transform-origin: bottom center; transition: transform .6s cubic-bezier(.3,1.6,.5,1); }
+.flower svg { display: block; width: 100%; height: auto; }
+.hero.clear .flower { transform: scale(1); }
+
+.birds { position: absolute; left: 18%; top: 14%; display: flex; gap: 14px; opacity: 0; transition: opacity 1s 1s; }
+.birds svg { width: 30px; fill: none; stroke: #1b2440; stroke-width: 3; stroke-linecap: round; animation: flap 1s ease-in-out infinite; }
+.birds svg:nth-child(2) { margin-top: 14px; animation-delay: .2s; }
+.birds svg:nth-child(3) { margin-top: -6px; animation-delay: .4s; }
+.hero.clear .birds { opacity: 1; animation: glide 14s linear 1s infinite; }
+@keyframes flap { 50% { transform: scaleY(.55); } }
+@keyframes glide { 0% { transform: translateX(-30vw); } 100% { transform: translateX(90vw); } }
+
+.cloud { position: absolute; transform: translate(-50%, 0); width: clamp(84px, 15vw, 152px); background: none; border: 0; padding: 0; transition: transform .7s cubic-bezier(.5,-0.4,.6,1), opacity .7s; animation: bob 4s ease-in-out infinite; z-index: 2; }
+.cloud svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 8px 0 rgba(30,45,75,.18)); }
+.cloud:hover { transform: translate(-50%, 0) scale(1.06) rotate(-2deg); }
+.cloud:hover .body { fill: #8794ab; }
+.cloud.shake { animation: shake .3s; }
+.cloud.pop { transform: translate(-50%, -170px) scale(1.25); opacity: 0; pointer-events: none; }
+.cloud .glad { opacity: 0; }
+.cloud.pop .mad { opacity: 0; }
+.cloud.pop .glad { opacity: 1; }
+.drop { position: absolute; top: 78%; width: 3px; height: 14px; border-radius: 3px; background: #d6e8ff; opacity: 0; animation: rain 1.1s linear infinite; }
+.cloud.pop .drop { display: none; }
+@keyframes bob { 50% { margin-top: -9px; } }
+@keyframes shake { 25% { margin-left: -6px; } 75% { margin-left: 6px; } }
+@keyframes rain { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .9; } 100% { transform: translateY(70px); opacity: 0; } }
+
+.puff { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: #fff; pointer-events: none; z-index: 3; animation: puff .7s ease-out forwards; }
+@keyframes puff { to { transform: translate(var(--x), var(--y)) scale(.2); opacity: 0; } }
+
+.tip { position: absolute; left: 50%; bottom: 18px; z-index: 4; transform: translateX(-50%); width: min(580px, 92%); background: #fff; color: var(--navy); border-radius: 20px; padding: 14px 20px; font-weight: 700; text-align: center; box-shadow: 0 8px 0 rgba(20,40,80,.14); font-size: 16px; }
+.tip::before { content: ""; position: absolute; left: 50%; top: -9px; width: 18px; height: 18px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+.tip.bump { animation: bump .35s; }
+@keyframes bump { 50% { transform: translateX(-50%) scale(1.04); } }
+
+.promises { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 20px 0 30px; margin: 0; }
+.promises li { background: rgba(255,255,255,.94); color: var(--navy); border-radius: 999px; padding: 8px 16px; font-size: 15px; font-weight: 700; animation: pop-in .5s cubic-bezier(.3,1.6,.5,1) both; }
+.promises li::before { content: "★ "; color: #f5a700; }
+.promises li.empty { background: rgba(255,255,255,.14); color: #fff; border: 1px dashed rgba(255,255,255,.6); animation: none; }
+.promises li.empty::before { content: "☁ "; color: #fff; }
+@keyframes pop-in { from { transform: scale(.5); opacity: 0; } }
+
+/* ---------- 2. Letter ---------- */
+.letter { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: clamp(24px, 5vw, 70px); align-items: start; }
+.side { position: sticky; top: 90px; }
+.side p { color: var(--soft); margin: 16px 0 0; }
+.paper { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: clamp(28px, 4vw, 52px); box-shadow: 0 2px 0 var(--line), 0 18px 0 -8px color-mix(in srgb, var(--sky) 22%, transparent), 0 30px 40px -24px rgba(20,40,80,.35); background-image: repeating-linear-gradient(transparent 0 39px, color-mix(in srgb, var(--sky) 18%, transparent) 39px 40px); background-position: 0 22px; transform: rotate(-.6deg); transition: transform .4s; }
+.paper:hover { transform: rotate(0); }
+.paper p { font-family: Caveat, cursive; font-size: clamp(23px, 2.6vw, 28px); line-height: 40px; margin: 0; }
+.paper .sig { text-align: right; font-weight: 700; margin-top: 12px; font-size: clamp(28px, 3vw, 34px); }
+.seal { position: absolute; top: -26px; right: 28px; width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 28px; background: radial-gradient(circle at 35% 30%, #ffe27a, #f5a700 70%); box-shadow: 0 0 0 5px rgba(245,167,0,.25), 0 6px 10px rgba(0,0,0,.2); transform: rotate(12deg); }
+
+/* ---------- 3. Meter ---------- */
+.meter { background: #ffd23f; color: var(--navy); }
+.mgrid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: clamp(24px, 5vw, 70px); align-items: center; }
+.meter p { margin: 16px 0 0; color: #403c25; }
+.gauge { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; background: #fff; border-radius: 28px; padding: clamp(20px, 3vw, 34px); box-shadow: 0 12px 0 rgba(120,90,0,.2); }
+.face { width: clamp(110px, 14vw, 150px); height: auto; }
+.face path { transition: d .25s; }
+#tear { transition: opacity .3s; }
+.pct { font-size: 15px; color: #6a6650; font-weight: 800; }
+.level { font-family: Fredoka, sans-serif; font-size: clamp(24px, 3.2vw, 34px); font-weight: 600; line-height: 1.1; min-height: 2.3em; margin-top: 4px; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 12px 0 4px; }
+input[type=range]::-webkit-slider-runnable-track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #8bd3ff, #ffc93c 55%, #ff6b5e); }
+input[type=range]::-moz-range-track { height: 18px; border-radius: 9px; background: linear-gradient(90deg, #8bd3ff, #ffc93c 55%, #ff6b5e); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 40px; margin-top: -11px; border-radius: 50%; background: var(--navy); border: 5px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+input[type=range]::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: var(--navy); border: 5px solid #fff; }
+.quip { min-height: 1.6em; font-weight: 800; color: #c2410c; }
+
+/* ---------- 4. Coupons ---------- */
+.intro { display: flex; flex-wrap: wrap; gap: 12px 32px; align-items: end; justify-content: space-between; }
+.intro p { margin: 0; color: var(--soft); max-width: 34em; }
+.cgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 30px; }
+.cp { position: relative; display: grid; grid-template-columns: 64px minmax(0, 1fr); border-radius: 18px; background: color-mix(in srgb, var(--coral) 9%, var(--paper)); border: 1px solid color-mix(in srgb, var(--coral) 30%, transparent); overflow: hidden; transition: transform .25s, box-shadow .25s; -webkit-mask: radial-gradient(circle 12px at 64px 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 12px at 64px 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; mask: radial-gradient(circle 12px at 64px 0, transparent 98%, #000) top / 100% 51% no-repeat, radial-gradient(circle 12px at 64px 100%, transparent 98%, #000) bottom / 100% 51% no-repeat; }
+.cp:hover { transform: translateY(-4px) rotate(-.5deg); box-shadow: 0 14px 24px -14px rgba(255,107,94,.6); }
+.stub { display: grid; place-items: center; background: var(--coral); color: #fff; border-right: 3px dashed rgba(255,255,255,.7); font-family: Fredoka, sans-serif; font-weight: 700; }
+.stub span { writing-mode: vertical-rl; transform: rotate(180deg); letter-spacing: .04em; font-size: 15px; }
+.cbody { padding: 20px 18px 18px; display: flex; flex-direction: column; gap: 10px; }
+.cp h3 { font-family: Fredoka, sans-serif; font-weight: 600; font-size: 21px; line-height: 1.2; margin: 0; }
+.cp small { color: var(--soft); font-size: 14px; }
+.cp button { align-self: start; margin-top: auto; min-height: 44px; padding: 8px 20px; border-radius: 999px; border: 0; background: var(--navy); color: #fff; font-weight: 800; }
+:root[data-theme=dark] .cp button { background: #fff; color: var(--navy); }
+.stamp { position: absolute; right: 14px; top: 14px; font-family: Fredoka, sans-serif; font-weight: 700; color: #e0473a; border: 3px solid #e0473a; border-radius: 8px; padding: 2px 10px; transform: rotate(12deg) scale(1.8); opacity: 0; transition: .35s cubic-bezier(.3,1.6,.5,1); pointer-events: none; font-size: 15px; }
+.cp.used .stamp { opacity: 1; transform: rotate(12deg) scale(1); }
+.cp.used .stub { background: #9aa3b8; }
+.cp.used button { background: transparent; color: var(--soft); box-shadow: inset 0 0 0 2px var(--line); }
+
+/* ---------- 5. Question ---------- */
+.ask { background: var(--coral); color: #fff; position: relative; overflow: hidden; }
+.ask::after { content: "★"; position: absolute; right: -2%; bottom: -24%; font-size: clamp(220px, 34vw, 420px); line-height: 1; color: rgba(255,255,255,.12); pointer-events: none; }
+.ask .wrap { max-width: 900px; position: relative; z-index: 1; margin-left: max(0px, calc((100% - 1180px) / 2)); }
+.ask p { margin: 16px 0 0; font-size: 18px; }
+.btns { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.btns button { min-height: 54px; padding: 10px 26px; border-radius: 999px; border: 2px solid #fff; background: transparent; color: #fff; font-weight: 800; font-size: 17px; transition: transform .2s, background .2s; }
+.btns button:hover { transform: translateY(-3px); background: rgba(255,255,255,.12); }
+.btns button.main { background: #fff; color: #c7362a; }
+.answer { margin-top: 26px; background: #fff; color: var(--navy); border-radius: 22px; padding: 24px 26px; font-size: 18px; display: none; box-shadow: 0 10px 0 rgba(120,20,10,.18); }
+.answer.show { display: block; animation: pop-in .45s cubic-bezier(.3,1.6,.5,1) both; }
+.answer b { font-family: Fredoka, sans-serif; font-weight: 600; font-size: 26px; display: block; margin-bottom: 6px; }
+
+.fx { position: fixed; pointer-events: none; z-index: 40; animation: fly 1.8s cubic-bezier(.2,.7,.3,1) forwards; }
+.fx.star { font-size: 28px; color: #ffd23f; }
+.fx.bit { width: 10px; height: 14px; border-radius: 2px; }
+@keyframes fly { to { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; } }
+
+footer { padding: 26px max(5vw, 16px); text-align: center; color: var(--soft); font-size: 15px; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .cgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .letter, .mgrid { grid-template-columns: 1fr; }
+  .side { position: static; }
+  .paper { transform: none; }
+}
+@media (max-width: 600px) {
+  .top { grid-template-columns: 1fr; }
+  .count { justify-self: start; text-align: left; }
+  .dots { justify-content: flex-start; }
+  .tip { font-size: 15px; }
+  .links { display: none; }
+  .gauge { grid-template-columns: 1fr; justify-items: center; text-align: center; }
+  .cgrid { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html { scroll-behavior: auto; }
+}
+
+</style>
+</head>
+<body>
+
+  <div class="progress" id="progress" aria-hidden="true"></div>
+
+  <nav class="nav" aria-label="Sections">
+    <a class="brand" href="#hero">For Swostika <span aria-hidden="true">★</span></a>
+    <div class="links">
+      <a href="#letter">Letter</a>
+      <a href="#meter">Sorry-o-meter</a>
+      <a href="#coupons">Coupons</a>
+      <a href="#ask">The question</a>
+    </div>
+  </nav>
+
+  <!-- 1. THE SKY -->
+  <header class="band hero" id="hero">
+    <div class="wrap">
+      <div class="top">
+        <div>
+          <h1>Swostika,<br>I'm sorry.</h1>
+          <p id="lead">I made things cloudy between us. Tap the grumpy clouds and let me clear the sky, one promise at a time.</p>
+        </div>
+        <div class="count" aria-live="polite">
+          <b id="left">5</b>
+          <span>clouds left</span>
+          <div class="dots" id="dots"></div>
+        </div>
+      </div>
+
+      <div class="sky" id="sky">
+        <div class="sun"><span class="rays"></span></div>
+        <div class="rainbow"></div>
+        <div class="birds" aria-hidden="true">
+          <svg viewBox="0 0 40 16"><path d="M2 12 Q10 2 20 10 Q30 2 38 12" /></svg>
+          <svg viewBox="0 0 40 16"><path d="M2 12 Q10 2 20 10 Q30 2 38 12" /></svg>
+          <svg viewBox="0 0 40 16"><path d="M2 12 Q10 2 20 10 Q30 2 38 12" /></svg>
+        </div>
+        <svg class="hills" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M0 120 C200 40 380 60 560 120 S900 50 1200 100 V220 H0Z" fill="#6cc785"/>
+          <path d="M0 170 C240 110 420 140 640 170 S1000 120 1200 160 V220 H0Z" fill="#45a96a"/>
+        </svg>
+        <div class="flowers" id="flowers" aria-hidden="true"></div>
+        <div class="tip" id="tip" aria-live="polite">Go on, poke one. They've been grumpy all day.</div>
+      </div>
+
+      <ul class="promises" id="plist" aria-label="Promises unlocked"></ul>
+    </div>
+  </header>
+
+  <!-- 2. THE LETTER -->
+  <section class="band" id="letter">
+    <div class="wrap letter">
+      <div class="side">
+        <h2>The serious part</h2>
+        <p>The clouds are for fun. This bit isn't. No jokes, no excuses, just what I actually want to say to you.</p>
+      </div>
+      <article class="paper">
+        <div class="seal" aria-hidden="true">★</div>
+        <p>Dear Swostika,</p>
+        <p>I'm sorry. Not the quick, mumbled kind of sorry. The real kind.</p>
+        <p>I know I hurt you, and I'm not going to pretend it was small or try to explain it away. You didn't deserve to feel like that, especially not because of me.</p>
+        <p>I've thought a lot about what I did and how it landed on you, and I don't like who I was in that moment. Our friendship matters far too much to me to just brush past it.</p>
+        <p>I can't undo it, but I can do better, and I'd rather show you than just say it.</p>
+        <p>Take all the time you need. I'll be here: a little embarrassed, very sorry, and still your friend who is always on your side.</p>
+        <p class="sig">— Your very sorry friend</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- 3. THE SORRY-O-METER -->
+  <section class="band meter" id="meter">
+    <div class="wrap mgrid">
+      <div>
+        <h2>Official sorry-o-meter</h2>
+        <p>Drag it to see how sorry I am. You're welcome to try lowering it. It has opinions.</p>
+      </div>
+      <div class="gauge">
+        <svg class="face" id="face" viewBox="0 0 160 160" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#ffd23f"/>
+          <circle cx="80" cy="80" r="72" fill="none" stroke="#1b2440" stroke-width="5"/>
+          <ellipse cx="44" cy="100" rx="13" ry="8" fill="#ff8a7a" opacity=".55"/>
+          <ellipse cx="116" cy="100" rx="13" ry="8" fill="#ff8a7a" opacity=".55"/>
+          <path id="browL" d="M40 52 L66 60" stroke="#1b2440" stroke-width="6" stroke-linecap="round"/>
+          <path id="browR" d="M120 52 L94 60" stroke="#1b2440" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="56" cy="76" r="11" fill="#1b2440"/><circle cx="60" cy="72" r="4" fill="#fff"/>
+          <circle cx="104" cy="76" r="11" fill="#1b2440"/><circle cx="108" cy="72" r="4" fill="#fff"/>
+          <path id="mouth" d="M56 118 Q80 100 104 118" stroke="#1b2440" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path id="tear" d="M48 90 q-7 12 0 16 q7 -4 0 -16Z" fill="#5ab4f0"/>
+        </svg>
+        <div class="readout">
+          <div class="pct"><span id="pct">100</span>% sorry</div>
+          <div class="level" id="level">Sorrier than a dog who ate the sofa</div>
+          <label for="sorry" class="sr">Sorry level</label>
+          <input type="range" id="sorry" min="0" max="100" value="100">
+          <div class="quip" id="quip" aria-live="polite"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. COUPONS -->
+  <section class="band coupons" id="coupons">
+    <div class="wrap">
+      <div class="intro">
+        <h2>Peace offerings</h2>
+        <p>Redeem any of these whenever you like. Screenshot it, send it to me, and it's yours. No expiry date.</p>
+      </div>
+      <div class="cgrid" id="cgrid"></div>
+    </div>
+  </section>
+
+  <!-- 5. THE QUESTION -->
+  <section class="band ask" id="ask">
+    <div class="wrap">
+      <h2>So… friends again?</h2>
+      <p>Any answer is a good answer. I mean that. There's no wrong button here.</p>
+      <div class="btns">
+        <button class="main" id="b-yes" type="button">Yes, we're good</button>
+        <button id="b-talk" type="button">Let's talk first</button>
+        <button id="b-wait" type="button">Not yet</button>
+      </div>
+      <div class="answer" id="answer" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <footer>Made with care, a lot of overthinking, and zero excuses, for my friend Swostika.</footer>
+
+  <script>
+// Apology website for Swostika
+// Sections: 1) cloud-popping sky  2) sorry-o-meter  3) coupons  4) the question  + scroll progress
+
+{
+  const $ = (id) => document.getElementById(id);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- 1. The sky: pop the grumpy clouds ---------- */
+  const promises = [
+    "I'll listen properly, without getting defensive.",
+    "I'll own my mistakes instead of explaining them away.",
+    "I'll check in on you, not just when things are easy.",
+    "Your feelings are valid, even when I don't get them right away.",
+    "I'll show you I'm sorry, not just say it."
+  ];
+  const reactions = [
+    "Pop! One down.",
+    "That one was extra grumpy.",
+    "Ooh, I can see a bit of blue sky.",
+    "Almost there. Just one more!"
+  ];
+  const spots = [[14, 8], [33, 38], [52, 4], [70, 34], [86, 10]];
+
+  const sky = $('sky'), hero = $('hero'), tip = $('tip');
+  const left = $('left'), plist = $('plist'), dots = $('dots'), flowers = $('flowers');
+  let popped = 0;
+
+  const cloudSvg = `
+    <svg viewBox="0 0 160 110" aria-hidden="true">
+      <path class="body" fill="#6f7d95" d="M38 92a26 26 0 0 1-4-52 34 34 0 0 1 64-14 26 26 0 0 1 36 26 20 20 0 0 1-6 40Z"/>
+      <path fill="#5c6880" d="M34 92h94a20 20 0 0 0 6-4H30a26 26 0 0 0 4 4Z"/>
+      <path fill="#fff" opacity=".18" d="M52 40a30 30 0 0 1 40-14 24 24 0 0 0-40 14Z"/>
+      <g class="mad" stroke="#2b3550" stroke-width="5" stroke-linecap="round" fill="none">
+        <path d="M56 52l14 6M104 52l-14 6"/>
+        <circle cx="64" cy="64" r="2.5" fill="#2b3550"/><circle cx="96" cy="64" r="2.5" fill="#2b3550"/>
+        <path d="M68 82q12-8 24 0"/>
+      </g>
+      <g class="glad" stroke="#2b3550" stroke-width="5" stroke-linecap="round" fill="none">
+        <path d="M58 62q6-6 12 0M90 62q6-6 12 0"/><path d="M66 74q14 12 28 0"/>
+      </g>
+    </svg>`;
+
+  plist.innerHTML = promises.map(() => '<li class="empty">Promise locked</li>').join('');
+  dots.innerHTML = promises.map(() => '<i></i>').join('');
+
+  // Little flowers that bloom when the sky clears
+  const flowerColours = ['#ff6b5e', '#ffd23f', '#ff9fc4', '#ffffff', '#ff9f43'];
+  flowers.innerHTML = Array.from({ length: 14 }, (_, i) => {
+    const c = flowerColours[i % flowerColours.length];
+    const x = 3 + i * 7 + (i % 2 ? 2 : 0);
+    const delay = (0.6 + i * 0.08).toFixed(2);
+    return `<span class="flower" style="left:${x}%;transition-delay:${delay}s">
+      <svg viewBox="0 0 22 40"><path d="M11 40V18" stroke="#2f8a52" stroke-width="2.5"/>
+      <g fill="${c}"><circle cx="11" cy="6" r="5"/><circle cx="5" cy="12" r="5"/><circle cx="17" cy="12" r="5"/><circle cx="11" cy="17" r="5"/></g>
+      <circle cx="11" cy="11.5" r="3.5" fill="#ffb21f"/></svg></span>`;
+  }).join('');
+
+  function puff(x, y) {
+    if (reduceMotion) return;
+    for (let k = 0; k < 10; k++) {
+      const p = document.createElement('span');
+      p.className = 'puff';
+      p.style.left = x + 'px';
+      p.style.top = y + 'px';
+      const a = (Math.PI * 2 * k) / 10;
+      p.style.setProperty('--x', Math.cos(a) * 60 + 'px');
+      p.style.setProperty('--y', Math.sin(a) * 40 + 'px');
+      sky.appendChild(p);
+      setTimeout(() => p.remove(), 750);
+    }
+  }
+
+  function say(text) {
+    tip.textContent = text;
+    tip.classList.remove('bump');
+    void tip.offsetWidth; // restart the bump animation
+    tip.classList.add('bump');
+  }
+
+  spots.forEach(([x, y], i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cloud';
+    b.style.left = x + '%';
+    b.style.top = y + '%';
+    b.style.animationDelay = (i * 0.6) + 's';
+    b.setAttribute('aria-label', 'Grumpy cloud ' + (i + 1) + ', tap to clear');
+    b.innerHTML = cloudSvg + [22, 40, 58, 76]
+      .map((p, k) => `<span class="drop" style="left:${p}%;animation-delay:${(k * 0.27 + i * 0.13).toFixed(2)}s"></span>`)
+      .join('');
+
+    b.addEventListener('click', () => {
+      if (b.classList.contains('pop')) return;
+      const r = b.getBoundingClientRect(), s = sky.getBoundingClientRect();
+      puff(r.left - s.left + r.width / 2, r.top - s.top + r.height / 2);
+      b.classList.add('pop');
+
+      const n = popped++;
+      left.textContent = promises.length - popped;
+      dots.children[n].classList.add('on');
+      const li = plist.children[n];
+      li.className = '';
+      li.textContent = promises[n];
+
+      if (popped < promises.length) {
+        say(reactions[n] + ' Promise: ' + promises[n]);
+      } else {
+        hero.classList.add('clear');
+        document.body.classList.add('sunny');
+        $('lead').textContent = "The sky's clear. I hope we can be too.";
+        say("Sky's clear! Now for the part that really matters. Scroll down to read my letter.");
+      }
+    });
+
+    sky.insertBefore(b, tip);
+  });
+
+  /* ---------- 2. Sorry-o-meter: it only goes up ---------- */
+  const levels = [
+    [20, "Barely sorry (not an option)"],
+    [40, "Stubbed-toe sorry"],
+    [60, "Forgot-to-text-back sorry"],
+    [80, "Ate-your-last-fries sorry"],
+    [95, "Lying-awake-at-night sorry"],
+    [101, "Sorrier than a dog who ate the sofa"]
+  ];
+  const quips = [
+    "Nice try. It only goes up.",
+    "The slider refuses. It knows the truth.",
+    "Error 404: lower sorry not found.",
+    "Okay, it's stuck on maximum. That's just accurate.",
+    "You can keep trying. I'll keep being sorry."
+  ];
+  const range = $('sorry'), pct = $('pct'), level = $('level'), quip = $('quip');
+  const mouth = $('mouth'), browL = $('browL'), browR = $('browR'), tear = $('tear');
+  let qi = 0, anim = null;
+
+  function show(v) {
+    pct.textContent = Math.round(v);
+    level.textContent = levels.find((l) => v < l[0])[1];
+    // Face: low = smug smile, high = very sorry frown with a tear
+    const t = v / 100;
+    const curve = 18 - t * 36;            // +18 smile … -18 frown
+    mouth.setAttribute('d', `M56 ${112 - curve / 3} Q80 ${112 + curve} 104 ${112 - curve / 3}`);
+    const tilt = 4 + t * 10;              // sad eyebrows tilt up in the middle
+    browL.setAttribute('d', `M40 58 L66 ${58 - tilt}`);
+    browR.setAttribute('d', `M120 58 L94 ${58 - tilt}`);
+    tear.style.opacity = v > 80 ? 1 : 0;
+  }
+
+  range.addEventListener('input', () => {
+    cancelAnimationFrame(anim);
+    show(+range.value);
+  });
+
+  range.addEventListener('change', () => {
+    const v = +range.value;
+    if (v === 100) quip.textContent = "See? Maximum. Told you.";
+    else if (v >= 95) quip.textContent = "Close. It really wants to be at 100.";
+    else quip.textContent = quips[qi++ % quips.length];
+
+    const step = () => {
+      const next = Math.min(100, +range.value + Math.max(1, (100 - range.value) * 0.12));
+      range.value = next;
+      show(next);
+      if (next < 100) anim = requestAnimationFrame(step);
+    };
+    setTimeout(() => { anim = requestAnimationFrame(step); }, 450);
+  });
+
+  show(100);
+
+  /* ---------- 3. Coupons ---------- */
+  const coupons = [
+    ["One “you were right”", "Said out loud. No sarcasm, no “but”."],
+    ["Your favourite food, my treat", "Any craving, any time. I'm paying."],
+    ["A proper catch-up", "Phone face down. Your stories get my full attention."],
+    ["You pick the movie", "I watch the whole thing. Zero complaints."],
+    ["One plan, your choice", "You decide what we do. I just show up smiling."],
+    ["Snacks on me", "Next hangout, the snacks are my job. All of them."]
+  ];
+  const KEY = 'swostika-coupons';
+  let used = {};
+  try { used = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { used = {}; }
+
+  const grid = $('cgrid');
+  grid.innerHTML = coupons.map((c, i) => `
+    <div class="cp${used[i] ? ' used' : ''}" data-i="${i}">
+      <div class="stub"><span>No. ${String(i + 1).padStart(2, '0')}</span></div>
+      <div class="cbody">
+        <h3>${c[0]}</h3>
+        <small>${c[1]}</small>
+        <button type="button" id="cp${i}">${used[i] ? 'Redeemed ✓' : 'Redeem'}</button>
+      </div>
+      <span class="stamp">Redeemed</span>
+    </div>`).join('');
+
+  grid.addEventListener('click', (e) => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    const card = btn.closest('.cp'), i = card.dataset.i;
+    const on = !card.classList.contains('used');
+    card.classList.toggle('used', on);
+    btn.textContent = on ? 'Redeemed ✓' : 'Redeem';
+    if (on) { used[i] = 1; burst(btn, 8, true); } else { delete used[i]; }
+    try { localStorage.setItem(KEY, JSON.stringify(used)); } catch (err) { /* storage unavailable */ }
+  });
+
+  /* ---------- 4. The question ---------- */
+  const answer = $('answer');
+  const confettiColours = ['#ffd23f', '#ffffff', '#4aa8ec', '#3cc58a', '#ff9fc4'];
+
+  function burst(el, count, small) {
+    if (reduceMotion) return;
+    const r = el.getBoundingClientRect();
+    for (let k = 0; k < count; k++) {
+      const f = document.createElement('span');
+      const isStar = small || k % 3 === 0;
+      f.className = 'fx ' + (isStar ? 'star' : 'bit');
+      if (isStar) f.textContent = '★';
+      else f.style.background = confettiColours[k % confettiColours.length];
+      if (small) f.style.fontSize = '18px';
+      f.style.left = (r.left + r.width / 2) + 'px';
+      f.style.top = (r.top + r.height / 2) + 'px';
+      const spread = small ? 90 : 360;
+      f.style.setProperty('--x', (Math.random() * spread - spread / 2) + 'px');
+      f.style.setProperty('--y', (-Math.random() * (small ? 110 : 320) - 40) + 'px');
+      f.style.setProperty('--r', (Math.random() * 360 - 180) + 'deg');
+      document.body.appendChild(f);
+      setTimeout(() => f.remove(), 1900);
+    }
+  }
+
+  function reply(title, text) {
+    answer.innerHTML = '';
+    const b = document.createElement('b');
+    b.textContent = title;
+    answer.append(b, document.createTextNode(text));
+    answer.classList.remove('show');
+    void answer.offsetWidth;
+    answer.classList.add('show');
+  }
+
+  $('b-yes').addEventListener('click', (e) => {
+    reply("Thank you. Really.",
+      "You've just made my whole week. I'm lucky to have a friend like you, and I'll prove I meant every word.");
+    burst(e.currentTarget, 40, false);
+  });
+  $('b-talk').addEventListener('click', () => reply("Of course. Whenever you're ready.",
+    "Call or message me any time. This time I'll listen first and talk second, and you can say everything you need to say."));
+  $('b-wait').addEventListener('click', () => reply("That's completely fair.",
+    "No pressure at all. Take the time you need. I'm not going anywhere, and the coupons don't expire."));
+
+  /* ---------- Scroll progress bar ---------- */
+  const bar = $('progress');
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.width = (max > 0 ? (scrollY / max) * 100 : 0) + '%';
+  };
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+}
+
+</script>
+</body>
+</html>
